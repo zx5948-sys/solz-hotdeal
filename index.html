@@ -261,6 +261,19 @@
     box-shadow:0 2px 6px rgba(0,0,0,.08);
   }
 
+  .cu-badge{
+    flex:none; display:inline-flex; align-items:center; height:20px; padding:0 7px; border-radius:6px;
+    background:var(--accent-soft); color:var(--accent-ink);
+    font-size:11px; font-weight:800; letter-spacing:-.15px; white-space:nowrap;
+  }
+  .card.coupang .media{background:#fff}
+  .card.coupang .media img{object-fit:contain}
+  .card.coupang .summary{color:var(--ink); opacity:.84}
+  .cu-disc{
+    margin:0; font-size:10.5px; line-height:1.5; color:var(--muted);
+    letter-spacing:-.05px; word-break:keep-all; overflow-wrap:anywhere;
+  }
+
   .body{padding:13px 14px 14px; display:flex; flex-direction:column; gap:7px; flex:1}
   .meta{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--muted); letter-spacing:-.1px; min-width:0}
   .store{font-weight:700; color:var(--sub); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
@@ -373,6 +386,19 @@
   .sheet-price{display:flex; align-items:baseline; gap:8px; flex-wrap:wrap}
   .sheet-price .price{font-size:28px}
   .sheet-summary{margin:10px 0 0; font-size:13.5px; line-height:1.62; color:var(--sub); letter-spacing:-.15px; word-break:keep-all}
+  .cu-breakdown{margin:12px 0 0; display:flex; flex-direction:column; gap:8px}
+  .cu-breakdown:empty{display:none}
+  .cu-row{
+    display:flex; gap:9px; align-items:flex-start; padding:10px 12px; border-radius:12px;
+    background:var(--fill); font-size:13px; line-height:1.55; color:var(--sub); letter-spacing:-.15px;
+  }
+  .cu-row .k{flex:none; font-weight:800; color:var(--ink); font-size:12px; min-width:52px; white-space:nowrap}
+  .cu-row .v{min-width:0; word-break:keep-all; overflow-wrap:anywhere}
+  .sheet-disc{
+    margin:12px 0 0; padding:10px 12px; border-radius:12px; background:var(--accent-soft);
+    color:var(--accent-ink); font-size:11.5px; line-height:1.55; font-weight:600; letter-spacing:-.1px;
+  }
+  .sheet-disc[hidden]{display:none}
   .shots{margin-top:14px; display:flex; flex-direction:column; gap:10px}
   .shot{border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--fill)}
   .shot img{width:100%; height:auto; display:block}
@@ -429,6 +455,7 @@
   <aside class="notice" aria-label="안내">
     <div class="row"><span class="ic">💡</span><span>가격·재고는 <b>각 기록 시점 기준</b>이라 지금은 달라졌을 수 있어요. 실제 쇼핑몰 화면 캡처와 기록만으로 정리했어요.</span></div>
     <div class="row"><span class="ic">🧾</span><span>가격오류로 종료된 상품은 판매 링크를 연결하지 않았어요. 구매 가능한 특가는 <b>특가 확인하기</b> 버튼으로 바로 이동할 수 있어요.</span></div>
+    <div class="row" id="cuDisclosureRow"><span class="ic">🛒</span><span><b>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</b><br><span id="cuUpdated">쿠팡 골드박스 기준</span> · 가격은 달라질 수 있어요.</span></div>
   </aside>
   <p class="foot">쏠즈 핫딜 · 최근 업데이트 <span id="updatedAt">2026.12.21</span></p>
 </main>
@@ -445,8 +472,10 @@
       <h2 class="sheet-title" id="mTitle"></h2>
       <div class="sheet-price" id="mPrice"></div>
       <p class="sheet-summary" id="mSummary"></p>
+      <div class="cu-breakdown" id="mBreakdown"></div>
       <div class="shots" id="mShots"></div>
       <div class="sheet-cta" id="mCta"></div>
+      <p class="sheet-disc" id="mDisclosure" hidden>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
       <p class="sheet-note" id="mNote"></p>
     </div>
   </div>
@@ -457,11 +486,15 @@
   'use strict';
 
   var CATS = [
-    { id: 'all',    label: '전체' },
-    { id: 'food',   label: '식품' },
-    { id: 'living', label: '생필품' },
-    { id: 'tech',   label: '가전·뷰티' }
+    { id: 'all',     label: '전체' },
+    { id: 'coupang', label: '쿠팡 추천' },
+    { id: 'food',    label: '식품' },
+    { id: 'home',    label: '가구·홈리빙' },
+    { id: 'living',  label: '생필품' },
+    { id: 'beauty',  label: '뷰티' },
+    { id: 'tech',    label: '가전' }
   ];
+  var CU_DISCLOSURE = '이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.';
 
   var state = { q: '', cat: 'all', sort: 'recommended', buyOnly: false };
   var DEALS = [];
@@ -494,7 +527,13 @@
     return String(s || '').toLowerCase().replace(/\s+/g, '');
   }
   function haystack(d){
-    return norm([d.title, d.store, d.categoryLabel, d.summary, d.priceText, d.originalText, d.statusLabel].join(' '));
+    return norm([d.title, d.store, d.categoryLabel, d.summary, d.priceText, d.originalText, d.statusLabel, d.priceNote, d.reviewNote, d.tipNote, d.badge].join(' '));
+  }
+  function isCoupang(d){ return d && d.source === 'coupang'; }
+  function matchCat(d, catId){
+    if(catId === 'all') return true;
+    if(catId === 'coupang') return isCoupang(d);
+    return d.category === catId;
   }
   function matchesQuery(d, q){
     if(!q) return true;
@@ -506,7 +545,7 @@
   function passFilters(d, ignoreCat){
     if(state.buyOnly && d.status !== 'buyable') return false;
     if(!matchesQuery(d, state.q)) return false;
-    if(!ignoreCat && state.cat !== 'all' && d.category !== state.cat) return false;
+    if(!ignoreCat && !matchCat(d, state.cat)) return false;
     return true;
   }
   function sortDeals(list){
@@ -538,7 +577,7 @@
 
   function renderChips(){
     var html = CATS.map(function(c){
-      var n = DEALS.filter(function(d){ return passFilters(d, true) && (c.id === 'all' || d.category === c.id); }).length;
+      var n = DEALS.filter(function(d){ return passFilters(d, true) && matchCat(d, c.id); }).length;
       return '<button class="chip" type="button" data-cat="' + c.id + '" aria-pressed="' + (state.cat === c.id) + '">' +
         esc(c.label) + '<span class="n">' + n + '</span></button>';
     }).join('');
@@ -547,20 +586,24 @@
 
   function cardHtml(d, idx){
     var dateText = d.dateLabel ? d.dateLabel : fmtDate(d.date);
+    var cu = isCoupang(d);
     var metaHtml = [];
+    if(cu) metaHtml.push('<span class="cu-badge">' + esc(d.badge || '쿠팡 추천') + '</span>');
     if(d.store) metaHtml.push('<span class="store">' + esc(d.store) + '</span>');
     if(dateText) metaHtml.push((metaHtml.length ? '<span class="sep">·</span>' : '') + '<span>' + esc(dateText) + '</span>');
     var discount = (d.discount != null) ? '<span class="pct">' + d.discount + '%</span>' : '';
     var orig = d.originalText ? '<s class="orig">' + esc(d.originalText) + '</s>' : '';
+    var ctaLabel = cu ? '쿠팡에서 확인하기' : '특가 확인하기';
     var action = '';
     if(d.url){
-      action = '<a class="cta" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">특가 확인하기' +
+      action = '<a class="cta" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + ctaLabel +
         '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
     } else {
       action = '<button class="ghost" type="button" data-open="' + esc(d.id) + '">기록 자세히 보기</button>';
     }
-    return '<article class="card" data-id="' + esc(d.id) + '" style="animation-delay:' + Math.min(idx * 28, 240) + 'ms">' +
-      '<button class="media" type="button" data-open="' + esc(d.id) + '" aria-label="' + esc(d.title) + ' 원본 캡처 보기">' +
+    var cuDisc = cu ? '<p class="cu-disc">' + esc(CU_DISCLOSURE) + '</p>' : '';
+    return '<article class="card' + (cu ? ' coupang' : '') + '" data-id="' + esc(d.id) + '" style="animation-delay:' + Math.min(idx * 28, 240) + 'ms">' +
+      '<button class="media" type="button" data-open="' + esc(d.id) + '" aria-label="' + esc(d.title) + (cu ? ' 상품 이미지 보기' : ' 원본 캡처 보기') + '">' +
         '<img src="' + esc(d.image) + '" alt="' + esc(d.title) + '" loading="' + (idx < 4 ? 'eager' : 'lazy') + '" decoding="async">' +
         '<span class="pill ' + esc(d.status) + '">' + esc(d.statusLabel) + '</span>' +
         '<span class="cat-tag">' + esc(d.categoryLabel) + '</span>' +
@@ -570,6 +613,7 @@
         '<h3 class="title">' + esc(d.title) + '</h3>' +
         '<div class="priceline">' + discount + '<span class="price">' + priceHtml(d.priceText) + '</span>' + orig + '</div>' +
         '<p class="summary">' + esc(d.summary) + '</p>' +
+        cuDisc +
         '<div class="spacer"></div>' +
         action +
       '</div>' +
@@ -607,9 +651,23 @@
     $('mPrice').innerHTML = discount + '<span class="price">' + priceHtml(d.priceText) + '</span>' + orig;
     $('mSummary').textContent = d.summary;
 
+    var cu = isCoupang(d);
+    $('mSummary').style.display = cu ? 'none' : '';
+    var rows = [];
+    if(cu){
+      if(d.priceNote) rows.push(['💰 가격', d.priceNote]);
+      if(d.reviewNote) rows.push(['💬 후기', d.reviewNote]);
+      if(d.tipNote) rows.push(['🛠️ 활용법', d.tipNote]);
+    }
+    $('mBreakdown').innerHTML = rows.map(function(r){
+      return '<div class="cu-row"><span class="k">' + r[0] + '</span><span class="v">' + esc(r[1]) + '</span></div>';
+    }).join('');
+    $('mDisclosure').hidden = !cu;
+
+    var shotCap = cu ? '쿠팡 상품 이미지' : '실제 쇼핑몰 화면 캡처';
     var shots = '<figure class="shot" style="margin:0">' +
-      '<img src="' + esc(d.full) + '" alt="' + esc(d.title) + ' 실제 쇼핑몰 화면 캡처">' +
-      '<figcaption class="shot-cap">실제 쇼핑몰 화면 캡처</figcaption></figure>';
+      '<img src="' + esc(d.full) + '" alt="' + esc(d.title) + ' ' + shotCap + '">' +
+      '<figcaption class="shot-cap">' + shotCap + '</figcaption></figure>';
     if(d.extra){
       shots += '<figure class="shot" style="margin:0">' +
         '<img src="' + esc(d.extra.full) + '" alt="' + esc(d.title) + ' ' + esc(d.extra.label) + '" loading="lazy">' +
@@ -617,8 +675,9 @@
     }
     $('mShots').innerHTML = shots;
 
+    var modalCta = cu ? '쿠팡에서 확인하기' : '특가 확인하기';
     if(d.url){
-      $('mCta').innerHTML = '<a class="cta" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">특가 확인하기' +
+      $('mCta').innerHTML = '<a class="cta" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + modalCta +
         '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
     } else {
       $('mCta').innerHTML = '';
@@ -723,6 +782,11 @@
       DEALS = (data && data.deals) || [];
       META = data || META;
       if(META.updatedAt) $('updatedAt').textContent = String(META.updatedAt).replace(/-/g, '.');
+      if(META.coupangUpdatedAt){
+        var cuDate = String(META.coupangUpdatedAt).slice(0, 10).replace(/-/g, '.');
+        var cuN = (META.coupangCount != null) ? ' (' + META.coupangCount + '개)' : '';
+        $('cuUpdated').textContent = '쿠팡 추천 ' + cuDate + ' 기준' + cuN;
+      }
       render();
     })
     .catch(function(err){
