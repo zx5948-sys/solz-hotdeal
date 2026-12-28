@@ -7,7 +7,29 @@
 <meta name="theme-color" content="#F5F6F8">
 <meta name="description" content="오늘 바로 구매 가능한 토스쇼핑·쿠팡·애드픽 제휴몰 핫딜을 한눈에 모은 모바일 핫딜 모음집. 매일 새로 고쳐 정리하는 역대급 핫딜.">
 <title>역대급 핫딜 — 오늘 구매 가능한 핫딜 모음</title>
+<meta name="google-site-verification" content="gbOJVVm6ORuKUCbFuEXDOvxAP9yj0rS0-z2IasjBDp8">
+<link rel="canonical" href="https://zx5948-sys.github.io/solz-hotdeal/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="역대급 핫딜">
+<meta property="og:title" content="역대급 핫딜 — 오늘 구매 가능한 핫딜 모음">
+<meta property="og:description" content="오늘 바로 구매 가능한 토스쇼핑·쿠팡·애드픽 제휴몰 핫딜을 한눈에 모은 모바일 핫딜 모음집. 매일 새로 고쳐 정리하는 역대급 핫딜.">
+<meta property="og:url" content="https://zx5948-sys.github.io/solz-hotdeal/">
+<meta property="og:image" content="https://zx5948-sys.github.io/solz-hotdeal/assets/og-image.webp">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="450">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="역대급 핫딜 — 오늘 구매 가능한 핫딜 모음">
+<meta name="twitter:description" content="오늘 바로 구매 가능한 토스쇼핑·쿠팡·애드픽 제휴몰 핫딜을 한눈에 모은 모바일 핫딜 모음집. 매일 새로 고쳐 정리하는 역대급 핫딜.">
+<meta name="twitter:image" content="https://zx5948-sys.github.io/solz-hotdeal/assets/og-image.webp">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-N8GF7HCDE0"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-N8GF7HCDE0');
+</script>
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -658,6 +680,14 @@
   function disclosureFor(d){
     return d.disclosure || (isCoupang(d) ? CU_DISCLOSURE : (isToss(d) ? TOSS_DISCLOSURE : ''));
   }
+  function trackDealClick(d){
+    if(!d || typeof window.gtag !== 'function') return;
+    window.gtag('event', 'deal_click', {
+      deal_title: d.title || '',
+      store: d.store || '',
+      url: d.url || ''
+    });
+  }
   function matchCat(d, catId){
     if(catId === 'all') return true;
     return d.category === catId;
@@ -723,7 +753,7 @@
     var ctaLabel = ctaLabelFor(d);
     var action = '';
     if(d.url){
-      action = '<a class="cta" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + ctaLabel +
+      action = '<a class="cta" data-deal-id="' + esc(d.id) + '" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + ctaLabel +
         '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
     } else {
       action = '<button class="ghost" type="button" data-open="' + esc(d.id) + '">기록 자세히 보기</button>';
@@ -805,7 +835,7 @@
 
     var modalCta = ctaLabelFor(d);
     if(d.url){
-      $('mCta').innerHTML = '<a class="cta" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + modalCta +
+      $('mCta').innerHTML = '<a class="cta" data-deal-id="' + esc(d.id) + '" href="' + esc(d.url) + '" target="_blank" rel="noopener noreferrer">' + modalCta +
         '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>';
     } else {
       $('mCta').innerHTML = '';
@@ -862,6 +892,12 @@
     }
     var opener = e.target.closest('[data-open]');
     if(opener){ openModal(opener.getAttribute('data-open')); }
+  });
+  document.addEventListener('click', function(e){
+    var a = e.target.closest ? e.target.closest('a.cta[data-deal-id]') : null;
+    if(!a) return;
+    var id = a.getAttribute('data-deal-id');
+    for(var i=0;i<DEALS.length;i++){ if(DEALS[i].id === id){ trackDealClick(DEALS[i]); break; } }
   });
   modal.addEventListener('click', function(e){
     if(e.target.closest('[data-close]')) closeModal();
